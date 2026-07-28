@@ -5,3 +5,4 @@
 /.vs
 /aspnet-core-dynamic-table/.vs/aspnet-core-dynamic-table.slnx
 /aspnet-core-dynamic-table/obj
+/aspnet-core-dynamic-table/bin/Debug/net10.0
