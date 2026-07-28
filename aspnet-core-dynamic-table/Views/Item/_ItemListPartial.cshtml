@@ -1,0 +1,135 @@
+@model aspnet_core_dynamic_table.DTOs.ItemListResponseDto
+
+@functions {
+    // Render sort direction indicators next to headers
+    string RenderSortIndicator(string columnName)
+    {
+        string? currentSort = ViewData["SortBy"] as string;
+        bool isAscending = ViewData["IsAscending"] as bool? ?? true;
+
+        if (string.Equals(currentSort, columnName, StringComparison.OrdinalIgnoreCase))
+        {
+            return isAscending ? " ▲" : " ▼";
+        }
+        return "";
+    }
+}
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle" id="tblSavedItems">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 4%;" class="text-center">
+                    <input type="checkbox" id="chkSelectAll" class="form-check-input" />
+                </th>
+                <th class="sortable-header" style="cursor: pointer;" data-sort="itemcode">
+                    Item Code @RenderSortIndicator("itemcode")
+                </th>
+                <th class="sortable-header text-end" style="cursor: pointer;" data-sort="qty">
+                    Qty @RenderSortIndicator("qty")
+                </th>
+                <th class="sortable-header text-end" style="cursor: pointer;" data-sort="price">
+                    Price @RenderSortIndicator("price")
+                </th>
+                <th class="sortable-header text-end" style="cursor: pointer;" data-sort="subtotal">
+                    Subtotal @RenderSortIndicator("subtotal")
+                </th>
+                <th class="sortable-header text-end" style="cursor: pointer;" data-sort="gst">
+                    GST @RenderSortIndicator("gst")
+                </th>
+                <th class="sortable-header text-end" style="cursor: pointer;" data-sort="gsttotal">
+                    GST Total @RenderSortIndicator("gsttotal")
+                </th>
+                <th class="sortable-header text-end" style="cursor: pointer;" data-sort="total">
+                    Total @RenderSortIndicator("total")
+                </th>
+                <th class="sortable-header" style="cursor: pointer;" data-sort="createdat">
+                    Saved At (IST) @RenderSortIndicator("createdat")
+                </th>
+                <th style="width: 14%;" class="text-center">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items == null || !Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="10" class="text-center text-muted py-3">No records found.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model.Items)
+                {
+                    // Add IST (+5:30 offset) to display as IST
+                    var istTime = item.CreatedAt.AddHours(5).AddMinutes(30);
+                    string formattedIst = istTime.ToString("dd-MM-yyyy hh:mm tt");
+
+                    <tr data-id="@item.Id" 
+                        data-code="@item.ItemCode" 
+                        data-qty="@item.Qty" 
+                        data-price="@item.Price.ToString("F2")" 
+                        data-subtotal="@item.Subtotal.ToString("F2")" 
+                        data-gst="@item.Gst.ToString("F1")" 
+                        data-gsttotal="@item.GstTotal.ToString("F2")" 
+                        data-total="@item.Total.ToString("F2")">
+                        <td class="text-center">
+                            <input type="checkbox" class="chk-select-row form-check-input" />
+                        </td>
+                        <td><strong>@item.ItemCode</strong></td>
+                        <td class="text-end">@item.Qty</td>
+                        <td class="text-end">$@item.Price.ToString("N2")</td>
+                        <td class="text-end">$@item.Subtotal.ToString("N2")</td>
+                        <td class="text-end">@item.Gst.ToString("F1")%</td>
+                        <td class="text-end">$@item.GstTotal.ToString("N2")</td>
+                        <td class="text-end fw-semibold">$@item.Total.ToString("N2")</td>
+                        <td class="text-muted small">@formattedIst</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-outline-primary btn-xs py-0 px-2 btn-edit-item me-1" data-id="@item.Id" title="Edit Item">
+                                Edit
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-xs py-0 px-2 btn-delete-item" data-id="@item.Id" title="Delete Item">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="row align-items-center mt-3">
+    <div class="col-md-6 col-sm-12 mb-3 mb-md-0">
+        <nav aria-label="Page navigation">
+            <ul class="pagination pagination-sm mb-0">
+                @if (Model.TotalPages > 1)
+                {
+                    <li class="page-item @(Model.Page == 1 ? "disabled" : "")">
+                        <a class="page-link page-link-btn" href="#" data-page="@(Model.Page - 1)">Previous</a>
+                    </li>
+
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.Page ? "active" : "")">
+                            <a class="page-link page-link-btn" href="#" data-page="@i">@i</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link page-link-btn" href="#" data-page="@(Model.Page + 1)">Next</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    </div>
+    <div class="col-md-6 col-sm-12">
+        <div class="d-flex justify-content-end">
+            <div class="p-2 border rounded bg-light text-end" style="min-width: 250px;">
+                <div class="small text-muted">Page Totals:</div>
+                <div>Subtotal: <span class="fw-semibold">$@Model.PageSubtotal.ToString("N2")</span></div>
+                <div>GST: <span class="fw-semibold">$@Model.PageGstTotal.ToString("N2")</span></div>
+                <div class="fw-bold text-success border-top mt-1 pt-1">Total: <span>$@Model.PageTotal.ToString("N2")</span></div>
+            </div>
+        </div>
+    </div>
+</div>
